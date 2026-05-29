@@ -4,15 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to release (e.g. 2.1.0)'
+        description: "Version to release (e.g. 2.1.0)"
         required: true
         type: string
       beta:
-        description: 'Publish as beta (npm tag: beta instead of latest)'
+        description: "Publish as beta (npm tag: beta instead of latest)"
         type: boolean
         default: false
       dry-run:
-        description: 'Dry run (build but do not publish)'
+        description: "Dry run (build but do not publish)"
         type: boolean
         default: false
 
@@ -118,6 +118,7 @@ jobs:
       - name: Build native module (musl container)
         if: ${{ matrix.use-container }}
         run: |
+          chmod +x scripts/build-musl-node.sh
           docker run --rm \
             -v "$GITHUB_WORKSPACE":/work \
             -v "$HOME/.cargo/registry":/root/.cargo/registry \
@@ -125,12 +126,7 @@ jobs:
             -v "$HOME/.cache/pdfium-rs":/root/.cache/pdfium-rs \
             -w /work/packages/node \
             node:20-alpine \
-            sh -c '
-              apk add --no-cache build-base cmake git curl pkgconf tesseract-ocr-dev leptonica-dev perl openssl-dev
-              curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable -t x86_64-unknown-linux-musl
-              source /root/.cargo/env
-              npx napi build --cargo-cwd ../../crates/liteparse-napi --platform --release --js false --dts native.d.ts --target x86_64-unknown-linux-musl .
-            '
+            /work/scripts/build-musl-node.sh
 
       - name: Copy pdfium dylib (Unix)
         if: runner.os != 'Windows'
